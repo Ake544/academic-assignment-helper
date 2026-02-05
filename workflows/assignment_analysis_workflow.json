@@ -1,0 +1,25 @@
+{
+  "workflow_name": "assignment_analysis",
+  "steps": [
+    {
+      "step": 1,
+      "action": "parse_assignment_description",
+      "description": "Extract key themes and requirements from the assignment prompt."
+    },
+    {
+      "step": 2,
+      "action": "search_academic_sources",
+      "description": "Retrieve relevant academic papers and articles using RAG."
+    },
+    {
+      "step": 3,
+      "action": "generate_outline",
+      "description": "Create a suggested structure for the assignment."
+    },
+    {
+      "step": 4,
+      "action": "recommend_citations",
+      "description": "Map specific sources to each section of the outline."
+    }
+  ]
+}

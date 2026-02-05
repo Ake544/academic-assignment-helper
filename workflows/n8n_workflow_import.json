@@ -1,0 +1,157 @@
+{
+  "name": "Academic Assignment Analysis with Notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "assignment-analysis",
+        "options": {}
+      },
+      "id": "webhook-node",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        200,
+        340
+      ],
+      "webhookId": "assignment-analysis"
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "student_email",
+              "value": "={{ $json.student_email }}"
+            },
+            {
+              "name": "research_suggestions",
+              "value": "={{ $json.research_suggestions }}"
+            },
+            {
+              "name": "citation_recommendations",
+              "value": "={{ $json.citation_recommendations }}"
+            }
+          ],
+          "number": [
+            {
+              "name": "plagiarism_score",
+              "value": "={{ $json.plagiarism_score }}"
+            },
+            {
+              "name": "assignment_id",
+              "value": "={{ $json.assignment_id }}"
+            },
+            {
+              "name": "student_id",
+              "value": "={{ $json.student_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-node",
+      "name": "Set Variables",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        400,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $node[\"Webhook\"].json[\"plagiarism_score\"] || $node[\"Webhook\"].json[\"body\"][\"plagiarism_score\"] }}",
+              "operation": "larger",
+              "value2": 0.85
+            }
+          ]
+        }
+      },
+      "id": "slack-if-high-plagiarism",
+      "name": "High Plagiarism?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        650,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "notifications@university.edu",
+        "toEmail": "={{ $node[\"Webhook\"].json[\"student_email\"] || $node[\"Webhook\"].json[\"body\"][\"student_email\"] }}",
+        "subject": "Your Assignment Analysis is Ready",
+        "html": "=<h1>Hello Student,</h1><p>Your analysis for assignment #{{ $node[\"Webhook\"].json[\"assignment_id\"] || $node[\"Webhook\"].json[\"body\"][\"assignment_id\"] }} is complete.</p><p><b>Plagiarism Score:</b> {{ $node[\"Webhook\"].json[\"plagiarism_score\"] || $node[\"Webhook\"].json[\"body\"][\"plagiarism_score\"] }}</p><p><b>Research Suggestions:</b></p><div>{{ $node[\"Webhook\"].json[\"research_suggestions\"] || $node[\"Webhook\"].json[\"body\"][\"research_suggestions\"] }}</div><p>Log in to the portal to view full citations.</p>",
+        "options": {}
+      },
+      "id": "smtp-node",
+      "name": "Send Email (SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [
+        650,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "select": "channel",
+        "channelId": "instructor-alerts",
+        "text": "=🚨 *High Plagiarism Alert*\nStudent ID: {{ $node[\"Webhook\"].json[\"student_id\"] || $node[\"Webhook\"].json[\"body\"][\"student_id\"] }}\nEmail: {{ $node[\"Webhook\"].json[\"student_email\"] || $node[\"Webhook\"].json[\"body\"][\"student_email\"] }}\nAssignment ID: {{ $node[\"Webhook\"].json[\"assignment_id\"] || $node[\"Webhook\"].json[\"body\"][\"assignment_id\"] }}\nScore: {{ $node[\"Webhook\"].json[\"plagiarism_score\"] || $node[\"Webhook\"].json[\"body\"][\"plagiarism_score\"] }}\n\n*Research Summary:*\n{{ $node[\"Webhook\"].json[\"research_suggestions\"] || $node[\"Webhook\"].json[\"body\"][\"research_suggestions\"] }}\n\nPlease review the full report in the dashboard."
+      },
+      "id": "slack-node",
+      "name": "Slack Notification",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [
+        900,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send Email (SMTP)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "High Plagiarism?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High Plagiarism?": {
+      "main": [
+        [
+          {
+            "node": "Slack Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "versionId": "f7d2e3b4-a5c6-4d7e-8f9g-h0i1j2k3l4m5",
+  "id": "1",
+  "meta": {
+    "instanceId": "local"
+  },
+  "tags": []
+}
